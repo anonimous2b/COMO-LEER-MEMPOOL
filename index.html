@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="paleta" content="rio">
+<title>Cómo leer mempool.space</title>
+<style>
+/* PALETA:inicio — no editar a mano: paletas.py aplicar <nombre> <este archivo> */
+/* Paleta «rio» de la serie (paletas.py css rio) */
+:root{
+  color-scheme: light;
+  --fondo:#f2f5f9; --superficie:#ffffff; --borde:#d3dce8; --grilla:#e3e9f1; --texto:#0f1a2a;
+  --texto2:#4c5a6e; --texto3:#768294; --acento:#1f5fae; --marca:#2a6fca; --s1:#2a6fca;
+  --s2:#d9822b; --s3:#c23b3b; --s4:#2f8f6b; --s5:#7a52c2; --q1:#e1ecf8;
+  --q2:#a9c8ee; --q3:#6a9fdc; --q4:#3570bd; --q5:#183f7a;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --fondo:#0e131b; --superficie:#161d28; --borde:#2a3546; --grilla:#1e2734; --texto:#e5ebf3;
+    --texto2:#a0acbd; --texto3:#768294; --acento:#7fb2f0; --marca:#5b97e6; --s1:#5b97e6;
+    --s2:#e89a4a; --s3:#ee6b6b; --s4:#4cc39a; --s5:#a98ae6; --q1:#132640;
+    --q2:#1d3f6b; --q3:#2c62a6; --q4:#4f8fdc; --q5:#94c1f5;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --fondo:#0e131b; --superficie:#161d28; --borde:#2a3546; --grilla:#1e2734; --texto:#e5ebf3;
+  --texto2:#a0acbd; --texto3:#768294; --acento:#7fb2f0; --marca:#5b97e6; --s1:#5b97e6;
+  --s2:#e89a4a; --s3:#ee6b6b; --s4:#4cc39a; --s5:#a98ae6; --q1:#132640;
+  --q2:#1d3f6b; --q3:#2c62a6; --q4:#4f8fdc; --q5:#94c1f5;
+}
+/* PALETA:fin */
+
+/* ---- Diseño fijo de la serie: no cambia entre proyectos ---- */
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--texto);
+  font:17px/1.55 Georgia,"Times New Roman",serif;padding:0 16px}
+.hoja{max-width:860px;margin:0 auto;padding-block:40px 80px}
+h1,h2,h3,.sans{font-family:"Helvetica Neue",Arial,sans-serif}
+h1{font-size:clamp(2rem,6vw,3.1rem);line-height:1.08;margin:0 0 .3em;letter-spacing:-.02em}
+.bajada{font-size:1.15rem;color:var(--texto2);margin:0 0 2rem}
+.firma{font:13px/1.4 "Helvetica Neue",Arial,sans-serif;color:var(--texto3);margin-bottom:2.5rem}
+.idea{font-size:clamp(1.25rem,3.2vw,1.6rem);line-height:1.4;border-left:4px solid var(--marca);
+  padding:.2em 0 .2em 1em;margin:0 0 3rem}
+.idea b{color:var(--acento)}
+h2{font-size:1.5rem;margin:3.5rem 0 .4rem;letter-spacing:-.01em}
+.pregunta{font:600 13px/1.2 "Helvetica Neue",Arial,sans-serif;text-transform:uppercase;
+  letter-spacing:.08em;color:var(--texto3);margin-top:3.5rem}
+.pregunta + h2{margin-top:.4rem}
+.respuesta{font-size:1.2rem;font-weight:bold;margin:.2rem 0 1rem}
+p{margin:.6em 0}
+.tarjeta{background:var(--superficie);border:1px solid var(--borde);border-radius:10px;
+  padding:18px 18px 12px;margin:1.4rem 0}
+.tarjeta h3{font-size:15px;margin:0 0 2px}
+.nota{font:12.5px/1.4 "Helvetica Neue",Arial,sans-serif;color:var(--texto3);margin:8px 0 0}
+.leyenda{display:flex;flex-wrap:wrap;gap:6px 16px;font:13px "Helvetica Neue",Arial,sans-serif;
+  color:var(--texto2);margin:6px 0 4px}
+.leyenda i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.leyenda i.linea{height:3px;border-radius:0;vertical-align:3px;width:16px}
+.grafico{width:100%;overflow-x:auto}
+.grafico svg{display:block;width:100%;height:auto;font-family:"Helvetica Neue",Arial,sans-serif}
+.cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:1.2rem 0}
+.cifra{background:var(--superficie);border:1px solid var(--borde);border-radius:10px;padding:14px 16px}
+.cifra b{display:block;font:700 2rem/1.1 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.02em;color:var(--marca)}
+.cifra span{font:13.5px/1.35 "Helvetica Neue",Arial,sans-serif;color:var(--texto2)}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:680px){.dos{grid-template-columns:1fr}}
+.dos .tarjeta{margin:0}
+.lista{padding-left:1.2em}.lista li{margin:.35em 0}
+.ojo{background:var(--superficie);border:1px dashed var(--borde);border-radius:10px;padding:12px 16px;
+  font:14.5px/1.5 "Helvetica Neue",Arial,sans-serif;color:var(--texto2)}
+.zona{stroke:var(--superficie);stroke-width:.6}
+.zona:hover{stroke:var(--texto);stroke-width:1.6}
+#tip{position:fixed;pointer-events:none;z-index:10;background:var(--texto);color:var(--fondo);
+  font:13px/1.35 "Helvetica Neue",Arial,sans-serif;padding:6px 9px;border-radius:6px;max-width:260px}
+details.tabla{margin:.6rem 0 0;font:13px "Helvetica Neue",Arial,sans-serif;color:var(--texto2)}
+details.tabla summary{cursor:pointer}
+table.datos{border-collapse:collapse;font:13.5px/1.4 "Helvetica Neue",Arial,sans-serif;width:100%;min-width:520px}
+table.datos th,table.datos td{padding:6px 8px;border-bottom:1px solid var(--borde);text-align:right}
+table.datos th:first-child,table.datos td:first-child{text-align:left}
+table.datos th{color:var(--texto2);font-weight:600}
+.pie{margin-top:4rem;border-top:1px solid var(--borde);padding-top:1rem;
+  font:13px/1.5 "Helvetica Neue",Arial,sans-serif;color:var(--texto3)}
+a{color:var(--acento)}
+</style>
+<style>
+.captura{position:relative;margin:1rem 0 .6rem;border:1px solid var(--borde);border-radius:8px;overflow:hidden}
+.captura img{display:block;width:100%;height:auto}
+.pin{position:absolute;transform:translate(-50%,-50%);width:24px;height:24px;border-radius:50%;display:grid;place-items:center;
+  background:var(--marca);color:var(--superficie);border:2px solid var(--superficie);font:700 12px/1 "Helvetica Neue",Arial,sans-serif;text-decoration:none}
+a.pin:hover,a.pin:focus{background:var(--texto);color:var(--fondo)}
+@media (max-width:680px){.pin{width:18px;height:18px;font-size:10px;border-width:1px}}
+.marcas{list-style:none;padding:0;margin:.8rem 0 1.4rem}
+.marcas li{position:relative;padding-left:36px;margin:.65em 0}
+.marcas li>i{position:absolute;left:0;top:.1em;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--marca);
+  color:var(--superficie);font:700 12px/1 "Helvetica Neue",Arial,sans-serif}
+.rapidas dt{font:700 1rem/1.35 "Helvetica Neue",Arial,sans-serif;margin-top:1rem}
+.rapidas dd{margin:.15rem 0 0}
+.calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;font:14px/1.4 "Helvetica Neue",Arial,sans-serif}
+.calc label{color:var(--texto2)}
+.calc input{display:block;width:100%;margin-top:4px;padding:8px;font-size:16px;color:var(--texto);background:var(--fondo);border:1px solid var(--borde);border-radius:6px}
+.calc-res{font:700 1.3rem/1.4 "Helvetica Neue",Arial,sans-serif;color:var(--marca);margin:.8rem 0 .4rem}
+section{scroll-margin-top:12px}
+.boton{display:inline-block;background:var(--marca);color:var(--superficie);font:700 1.05rem/1 "Helvetica Neue",Arial,sans-serif;padding:15px 22px;border-radius:9px;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="hoja">
+
+<h1>Cómo leer mempool.space</h1>
+<p class="bajada">Solapa por solapa: cuánto cuesta una transacción, cuál es el último bloque, cuál viene y qué es el hash rate.</p>
+<p class="firma">Mapa del delito · 17/12/2026 · versión preliminar · Datos de: capturas de mempool.space (15:52 a 16:24 UTC) y, para los gráficos, mempool.emzy.de</p>
+
+<p class="idea">La página es una fila de espera. <b>A la izquierda de la línea punteada</b>, las transacciones que esperan. <b>A la derecha</b>, las que ya quedaron escritas en Bitcoin.</p>
+
+<div class="cifras">
+  <div class="cifra"><b>0,25 US$</b><span>costaba una transacción típica con prioridad alta</span></div>
+  <div class="cifra"><b>36.434</b><span>transacciones esperaban sin confirmar</span></div>
+  <div class="cifra"><b>980.559</b><span>era el último bloque minado</span></div>
+</div>
+
+<p><a class="boton" href="recorrido.html">▶ Ver el recorrido visual</a></p>
+
+<h2>Respuestas rápidas</h2>
+<dl class="rapidas">
+  <dt>¿Dónde está el costo de cada transacción?</dt>
+  <dd>El precio del momento, en el recuadro «Transaction fees» de la portada (<a href="#costo">marca 7</a>). Lo que pagó una en particular, <a href="#ficha">en su ficha</a>.</dd>
+  <dt>¿Dónde está el último bloque minado?</dt>
+  <dd>Es el primer cubo violeta y azul a la derecha de la línea punteada (<a href="#bloques">marca 6</a>).</dd>
+  <dt>¿Dónde está el próximo bloque?</dt>
+  <dd>Es el primer cubo a la izquierda de la línea punteada (<a href="#bloques">marca 4</a>). Es un pronóstico: todavía no existe.</dd>
+  <dt>¿Qué es la solapa de minería?</dt>
+  <dd>El ícono del pico. Muestra quién fabrica los bloques, cuánto gana y cuánta potencia usa (<a href="#mineria">ver la solapa</a>).</dd>
+  <dt>¿Qué es el hash rate?</dt>
+  <dd>La cantidad de intentos por segundo que hacen todos los mineros juntos para encontrar el próximo bloque (<a href="#hashrate">ver la explicación</a>).</dd>
+</dl>
+
+<section id="portada">
+<p class="pregunta">Solapa 1 · El velocímetro</p>
+<h2>La portada</h2>
+<p>Tocá un número para ir a su explicación. El sitio abre en inglés; en <a href="https://mempool.space/es/">mempool.space/es</a> está en español.</p>
+<div class="captura"><img src="img/portada.webp" width="1366" height="616" alt="Portada de mempool.space con diez marcas numeradas"><a class="pin" href="#menu" style="left:49.49%;top:5.52%" aria-label="Marca 1">1</a><a class="pin" href="#menu" style="left:60.47%;top:5.84%" aria-label="Marca 2">2</a><a class="pin" href="#bloques" style="left:30.38%;top:18.83%" aria-label="Marca 3">3</a><a class="pin" href="#bloques" style="left:41.73%;top:18.83%" aria-label="Marca 4">4</a><a class="pin" href="#bloques" style="left:50.07%;top:34.42%" aria-label="Marca 5">5</a><a class="pin" href="#bloques" style="left:60.47%;top:18.83%" aria-label="Marca 6">6</a><a class="pin" href="#costo" style="left:24.01%;top:56.82%" aria-label="Marca 7">7</a><a class="pin" href="#dificultad" style="left:64.71%;top:56.82%" aria-label="Marca 8">8</a><a class="pin" href="#estado" style="left:20.35%;top:88.15%" aria-label="Marca 9">9</a><a class="pin" href="#estado" style="left:52.86%;top:88.15%" aria-label="Marca 10">10</a></div>
+</section>
+
+<section id="menu">
+<p class="pregunta">Marcas 1 y 2</p>
+<h2>El menú y el buscador</h2>
+<p>El menú y el buscador están arriba en casi todas las solapas. De izquierda a derecha:</p>
+<ul class="lista">
+  <li><b>₿ con flecha:</b> cambia de red. Para ver bitcoins de verdad tiene que estar el símbolo naranja. Las demás, como Testnet o Signet, son de prueba.</li>
+  <li><b>Velocímetro:</b> la portada.</li>
+  <li><b>Cohete:</b> <a href="#acelerador">el Acelerador</a>.</li>
+  <li><b>Pico:</b> <a href="#mineria">la minería</a>.</li>
+  <li><b>Rayo:</b> <a href="#lightning">la red Lightning</a>.</li>
+  <li><b>Gráfico:</b> <a href="#graficos">los gráficos históricos</a>.</li>
+  <li><b>Capas:</b> <a href="#empresas">los servicios para empresas</a>.</li>
+  <li><b>La «i»:</b> quiénes hacen el programa.</li>
+  <li><b>Buscador:</b> acepta un número de bloque, un hash, el identificador de una transacción o una dirección.</li>
+</ul>
+<p class="ojo"><b>Cuidado con tu privacidad.</b> El sitio solo muestra información pública y nunca necesita tus claves ni tus doce palabras. Pero si buscás tu propia dirección, el servidor puede saber que alguien desde tu conexión se interesó por ella.</p>
+</section>
+
+<section id="bloques">
+<p class="pregunta">Marcas 3, 4, 5 y 6</p>
+<h2>Los bloques: el próximo y el último</h2>
+<p>Un bloque es un paquete de transacciones. Sale uno cada 10 minutos, en promedio. Este es el centro de la portada, ampliado: a la izquierda, el próximo bloque; a la derecha, el último minado.</p>
+<div class="captura"><img src="img/proximo.webp" width="764" height="480" alt="El próximo bloque a la izquierda de la línea punteada y el 980.559 a la derecha" loading=lazy><span class="pin" style="left:43.72%;top:40.83%">A</span><span class="pin" style="left:43.72%;top:48.33%">B</span><span class="pin" style="left:43.72%;top:58.75%">C</span><span class="pin" style="left:43.72%;top:68.33%">D</span><span class="pin" style="left:43.72%;top:77.50%">E</span><span class="pin" style="left:51.31%;top:27.92%">F</span><span class="pin" style="left:85.86%;top:12.92%">G</span><span class="pin" style="left:97.12%;top:77.50%">H</span><span class="pin" style="left:87.96%;top:93.33%">I</span></div>
+<ul class="marcas">
+  <li><i>A</i><b>Tasa mediana.</b> La mitad de las transacciones del bloque paga más que esto y la otra mitad, menos. Se mide en sat/vB, que se explica <a href="#costo">más abajo</a>.</li>
+  <li><i>B</i><b>Rango de tasas.</b> La más baja y la más alta del bloque.</li>
+  <li><i>C</i><b>Total de comisiones</b> que se lleva quien mine el bloque. No es el dinero que movieron las transacciones.</li>
+  <li><i>D</i><b>Cantidad de transacciones</b> del bloque.</li>
+  <li><i>E</i><b>«In ~9 minutes»: cuándo saldría.</b> Es un promedio, no un turno: puede salir en segundos o tardar una hora.</li>
+  <li><i>F</i><b>La línea punteada</b> es el presente. Cuando se mina un bloque, el cubo cruza de izquierda a derecha y todos se corren un lugar.</li>
+  <li><i>G</i><b>La altura.</b> Es el número de orden del bloque. El próximo no la muestra, pero va a ser el 980.560.</li>
+  <li><i>H</i><b>«26 minutes ago»:</b> se minó hace 26 minutos.</li>
+  <li><i>I</i><b>Quién lo minó.</b> Casi siempre es un <em>pool</em>: un grupo de mineros que junta su potencia y reparte el premio. Este es de Luxor.</li>
+</ul>
+<p>Más a la izquierda (marca 3) están el segundo bloque, el tercero y los siguientes. Cuanto más lejos, más barata la tasa y más larga la espera.</p>
+<p><b>El pronóstico, puesto a prueba.</b> La pantalla decía «en unos 9 minutos», pero el bloque 980.560 salió <b>31 segundos después</b> de la captura. Lo demás estuvo cerca: se esperaban 3.273 transacciones y 0,043 BTC de comisiones, y salió con 3.311 y 0,046 BTC. Lo minó F2Pool, y se lo ve en la captura <a href="#acelerador">del Acelerador</a>.</p>
+<div class="tarjeta">
+  <h3>Minutos entre un bloque y el anterior, últimos 14 bloques</h3>
+  <div class="grafico" id="g-entre"></div>
+  <p class="nota">Según la hora que anota cada minero, que es aproximada. Bloques 980.550 a 980.563.</p>
+</div>
+</section>
+
+<section id="costo">
+<p class="pregunta">Marca 7</p>
+<h2>Cuánto cuesta una transacción</h2>
+<p>El costo no depende de cuánto dinero mandás, sino de <b>cuánto lugar ocupa la transacción</b> en el bloque. La tasa se expresa en <b>sat/vB</b>: satoshis por cada byte virtual. Un satoshi es la cienmillonésima parte de un bitcoin, y el byte virtual mide el espacio.</p>
+<div class="captura"><img src="img/tasas.webp" width="1080" height="296" alt="Recuadro Transaction fees con las cuatro prioridades" loading=lazy><span class="pin" style="left:6.30%;top:63.51%">A</span><span class="pin" style="left:34.26%;top:63.51%">B</span><span class="pin" style="left:56.11%;top:63.51%">C</span><span class="pin" style="left:77.96%;top:63.51%">D</span><span class="pin" style="left:90.93%;top:79.73%">E</span></div>
+<ul class="marcas">
+  <li><i>A</i><b>«No priority»: sin prioridad.</b> La más barata, para cuando no hay apuro. Puede tardar mucho.</li>
+  <li><i>B</i><b>«Low»: baja.</b> Para que salga pronto, sin urgencia.</li>
+  <li><i>C</i><b>«Medium»: media.</b> Un punto intermedio entre los dos próximos bloques.</li>
+  <li><i>D</i><b>«High»: alta.</b> Apunta a entrar en el próximo bloque.</li>
+  <li><i>E</i><b>En verde, el costo en dólares</b> de una transacción típica de 140 vB. Si la tuya es más grande, pagás más.</li>
+</ul>
+<p>Son sugerencias y <a href="https://raw.githubusercontent.com/mempool/mempool/v3.3.1/frontend/src/app/docs/api-docs/api-docs.component.html">no garantizan un plazo</a>, según el manual del programa.</p>
+
+<div class="tarjeta">
+  <h3>Calculá el costo de la tuya</h3>
+  <div class="calc">
+    <label>Tasa (sat/vB)<input id="c-tasa" type="number" min="0" step="0.1" value="4"></label>
+    <label>Tamaño (vB)<input id="c-vb" type="number" min="1" step="1" value="140"></label>
+    <label>Precio del bitcoin (US$)<input id="c-precio" type="number" min="0" step="1"></label>
+  </div>
+  <p class="calc-res" id="c-res" aria-live="polite"></p>
+  <p class="nota">Tasa × tamaño = satoshis. El precio es el del 17/12/2026; cambialo por el de hoy. Da un centavo más que la captura porque el sitio calcula con la tasa exacta y la muestra redondeada.</p>
+</div>
+
+<h3>La prueba: tres transacciones del mismo bloque</h3>
+<p>Las tres pagaron unos 30 sat/vB. La B movió 85 veces más dinero que la A y <b>pagó lo mismo</b>, porque ocupan igual. La C pagó más porque junta cinco entradas y es más grande. <a href="https://bitcoin.org/fees/">bitcoin.org</a> lo explica de la misma manera.</p>
+<div class="tarjeta">
+  <h3>Dinero que movió cada una, en bitcoins</h3>
+  <div class="grafico" id="g-btc"></div>
+  <h3>Comisión que pagó cada una, en satoshis</h3>
+  <div class="grafico" id="g-fee"></div>
+  <p class="nota">Bloque 980.557. El monto suma todas las salidas, incluido el vuelto. Tamaños: A y B, 140 vB; C, 772 vB.</p>
+</div>
+<p class="ojo">Si mandás desde una casa de cambio, la empresa puede cobrar otra cosa: un cargo fijo o un porcentaje. Eso lo decide ella, no la red.</p>
+</section>
+
+<section id="ficha">
+<h3>Dónde ver lo que pagó una transacción</h3>
+<p>Pegá su identificador (TXID) en el buscador. En la ficha que se abre, buscá estos renglones:</p>
+<ul class="lista">
+  <li><b>«Fee»</b> (en español, «Tasa»): el costo total, en satoshis y en dólares.</li>
+  <li><b>«Fee rate»</b>: lo que pagó por vB. En español dice «Tasa de intercambio», pero no tiene que ver con el cambio de monedas.</li>
+  <li><b>«Confirmations»</b>: cuántos bloques tiene encima, contando el suyo. Para montos altos, la <a href="https://developer.bitcoin.org/devguide/payment_processing.html">guía para desarrolladores</a> recomienda esperar al menos seis.</li>
+</ul>
+</section>
+
+<section id="dificultad">
+<p class="pregunta">Marca 8</p>
+<h2>El ajuste de dificultad</h2>
+<p>Bitcoin busca que salga un bloque cada 10 minutos. Si se suman máquinas, los bloques salen más rápido. Para compensarlo, <a href="https://developer.bitcoin.org/devguide/block_chain.html">cada 2.016 bloques</a>, unas dos semanas, la red vuelve a calcular cuán difícil es minar.</p>
+<div class="captura"><img src="img/dificultad.webp" width="1080" height="296" alt="Recuadro Difficulty adjustment" loading=lazy><span class="pin" style="left:39.44%;top:21.62%">A</span><span class="pin" style="left:7.04%;top:61.49%">B</span><span class="pin" style="left:41.48%;top:61.49%">C</span><span class="pin" style="left:37.59%;top:79.05%">D</span><span class="pin" style="left:70.56%;top:61.49%">E</span><span class="pin" style="left:82.04%;top:8.11%">F</span></div>
+<ul class="marcas">
+  <li><i>A</i><b>La barra</b> muestra cuánto va del período de 2.016 bloques.</li>
+  <li><i>B</i><b>Tiempo medio de bloque</b> en este período: 9,9 minutos, casi lo buscado.</li>
+  <li><i>C</i><b>Próximo ajuste, estimado.</b> Si todo sigue así, minar va a ser 1,63 % más difícil.</li>
+  <li><i>D</i><b>«Previous»: el ajuste previo.</b> La vez pasada bajó 7,18 %.</li>
+  <li><i>E</i><b>Cuándo será</b> el próximo: en unos 8 días.</li>
+  <li><i>F</i><b>«Halving»</b> cambia el recuadro por la cuenta regresiva hasta que el premio por bloque se reduzca a la mitad.</li>
+</ul>
+<div class="tarjeta">
+  <h3>Los últimos 10 ajustes de dificultad, en %</h3>
+  <div class="grafico" id="g-ajustes"></div>
+  <p class="nota">Por fecha del ajuste (día/mes de 2026), del más viejo al más nuevo.</p>
+</div>
+</section>
+
+<section id="estado">
+<p class="pregunta">Marcas 9 y 10</p>
+<h2>Los cuadraditos y el estado de la fila</h2>
+<div class="captura"><img src="img/estado.webp" width="1110" height="104" alt="Mempool Goggles, tarifa mínima, uso de memoria y transacciones sin confirmar" loading=lazy><span class="pin" style="left:13.69%;top:29.81%">A</span><span class="pin" style="left:54.86%;top:61.54%">B</span><span class="pin" style="left:65.77%;top:62.50%">C</span><span class="pin" style="left:85.86%;top:61.54%">D</span></div>
+<ul class="marcas">
+  <li><i>A</i><b>«Mempool Goggles»: el próximo bloque por dentro.</b> Cada cuadradito es una transacción. El tamaño es el lugar que ocupa, no el dinero que mueve; el color es la tasa: verde, barata; hacia el naranja y el rojo, más cara. Los botones resaltan un tipo de transacción.</li>
+  <li><i>B</i><b>«Minimum fee»: tarifa mínima.</b> Por debajo de esta tasa, el nodo rechaza la transacción.</li>
+  <li><i>C</i><b>«Memory usage»: uso de memoria.</b> Cuánto ocupa la fila. Cuando se llenan los 300 MB, la tarifa mínima sube.</li>
+  <li><i>D</i><b>«Unconfirmed»: sin confirmar.</b> Cuántas transacciones esperan.</li>
+</ul>
+<p>Más abajo, fuera de la captura, la portada sigue con tres partes: <b>Incoming transactions</b> (cuántos vB llegan por segundo), <b>Recent replacements</b> (transacciones reenviadas con más comisión para que salgan antes) y <b>Recent transactions</b> (las últimas que llegaron).</p>
+<p><b>No hay una sola fila.</b> Cada servidor <a href="https://raw.githubusercontent.com/mempool/mempool/v3.3.1/frontend/src/app/docs/api-docs/api-docs.component.html">guarda su propia lista de espera</a>, y pueden ser muy distintas:</p>
+<div class="tarjeta">
+  <h3>Transacciones sin confirmar en dos servidores</h3>
+  <div class="grafico" id="g-cmp"></div>
+  <p class="nota">mempool.space a las 15:52 UTC; mempool.emzy.de, otro servidor con el mismo programa, a las 16:00 UTC.</p>
+</div>
+</section>
+
+<section id="acelerador">
+<p class="pregunta">Solapa 2 · El cohete</p>
+<h2>El Acelerador</h2>
+<p>Es un servicio pago de mempool.space. Si tu transacción quedó trabada por ofrecer poca comisión, pagás un extra para que los mineros que participan la pongan antes. No es parte de Bitcoin ni hace falta para usarlo.</p>
+<div class="captura"><img src="img/acelerador.webp" width="1366" height="616" alt="Solapa del Acelerador" loading=lazy><span class="pin" style="left:14.06%;top:69.32%">A</span><span class="pin" style="left:22.99%;top:69.32%">B</span><span class="pin" style="left:38.36%;top:69.32%">C</span><span class="pin" style="left:64.13%;top:56.82%">D</span><span class="pin" style="left:83.60%;top:57.14%">E</span><span class="pin" style="left:17.72%;top:88.64%">F</span><span class="pin" style="left:65.08%;top:88.31%">G</span></div>
+<ul class="marcas">
+  <li><i>A</i><b>«Requests»: pedidos activos.</b> En ese momento figuraban 0 pendientes.</li>
+  <li><i>B</i><b>«Avg max bid»: oferta máxima promedio.</b> Cuánto están dispuestos a pagar, como tope, quienes aceleran.</li>
+  <li><i>C</i><b>«Total vSize»: tamaño total</b> de lo acelerado y qué parte de un bloque ocupa.</li>
+  <li><i>D</i><b>«Acceleration stats»: el resumen</b> de pedidos, pagos extra y tamaño. Las barras grises quieren decir que el dato todavía no había cargado.</li>
+  <li><i>E</i><b>El período del resumen:</b> 24 horas, un mes, un año o todo.</li>
+  <li><i>F</i><b>Los cuadraditos,</b> esta vez para destacar las transacciones aceleradas.</li>
+  <li><i>G</i><b>«Historical trend»: la evolución</b> del servicio.</li>
+</ul>
+<p class="ojo"><b>Antes de pagar:</b> si tu billetera lo permite, podés subir la comisión vos. El manual del programa nombra dos maneras: RBF, que reemplaza la transacción por otra que paga más, y CPFP, que gasta lo recibido con una comisión más alta.</p>
+</section>
+
+<section id="mineria">
+<p class="pregunta">Solapa 3 · El pico</p>
+<h2>La minería</h2>
+<p>Minar es armar el próximo bloque y competir por cerrarlo. El primero que lo logra cobra un premio: bitcoins nuevos más las comisiones del bloque. Esta solapa muestra esa competencia.</p>
+<div class="captura"><img src="img/mineria.webp" width="1366" height="616" alt="Solapa de minería con once marcas" loading=lazy><span class="pin" style="left:11.57%;top:69.32%">A</span><span class="pin" style="left:22.69%;top:69.32%">B</span><span class="pin" style="left:35.87%;top:69.32%">C</span><span class="pin" style="left:54.03%;top:69.16%">D</span><span class="pin" style="left:66.76%;top:68.99%">E</span><span class="pin" style="left:77.01%;top:68.99%">F</span><span class="pin" style="left:12.74%;top:93.67%">G</span><span class="pin" style="left:26.50%;top:93.67%">H</span><span class="pin" style="left:39.82%;top:93.67%">I</span><span class="pin" style="left:57.47%;top:93.67%">J</span><span class="pin" style="left:76.28%;top:93.67%">K</span></div>
+<ul class="marcas">
+  <li><i>A</i><b>«Miners reward»: recompensa.</b> Todo lo que cobraron los mineros en los últimos 144 bloques, más o menos un día: 453,46 BTC, unos 20,6 millones de dólares.</li>
+  <li><i>B</i><b>«Avg block fees».</b> Cuánto suman, en promedio, las comisiones de un bloque: 0,024 BTC, o 1.091 US$.</li>
+  <li><i>C</i><b>«Avg tx fee».</b> Cuánto pagó cada transacción, en promedio: 584 satoshis, o 0,27 US$.</li>
+  <li><i>D</i><b>«Remaining»: bloques que faltan</b> para el próximo ajuste de dificultad: 1.228.</li>
+  <li><i>E</i><b>«Estimate»: el ajuste estimado.</b> Daba 1,85 %; en la portada, media hora antes, 1,63 %. Cambia con cada bloque.</li>
+  <li><i>F</i><b>«Next halving».</b> El 12 de abril de 2028, según la estimación, los bitcoins nuevos por bloque bajan de 3,125 a 1,5625.</li>
+  <li><i>G</i><b>«Pools luck»: suerte.</b> Bloques encontrados frente a los esperados en la semana: 989 de 1.008, un 98,12 %. Menos de 100 % quiere decir que salieron más lento.</li>
+  <li><i>H</i><b>«Blocks (1w)».</b> Los bloques minados en una semana: 989.</li>
+  <li><i>I</i><b>«Pools count».</b> Cuántos pools minaron al menos uno: 17.</li>
+  <li><i>J</i><b>«Hashrate (1w)»: el hash rate</b> promedio de la semana: 969 EH/s. Se explica <a href="#hashrate">abajo</a>.</li>
+  <li><i>K</i><b>«Difficulty»: la dificultad.</b> 134,68T. Dice cuántas veces más difícil es minar ahora que con la dificultad mínima.</li>
+</ul>
+<p>Más abajo, fuera de la captura, la solapa sigue con la torta de los pools, la historia del hash rate y las listas de bloques y de ajustes.</p>
+<div class="tarjeta">
+  <h3>Bloques minados por cada pool en 7 días</h3>
+  <div class="grafico" id="g-pools"></div>
+  <p class="nota">989 bloques hasta el 17/12/2026. «Otros» suma los pools con tres bloques o menos.</p>
+</div>
+<p>Los dos primeros, Foundry USA y AntPool, minaron el 46 % de los bloques. Conviene mirarlo porque quien controla la mayor parte de la potencia <a href="https://developer.bitcoin.org/devguide/block_chain.html">podría alterar transacciones recientes</a>.</p>
+<div class="tarjeta">
+  <h3>Qué cobró el minero del bloque 980.557, en bitcoins</h3>
+  <div class="grafico" id="g-premio"></div>
+  <p class="nota">En total, 3,167 BTC: unos 145.000 US$ al precio de ese día.</p>
+</div>
+</section>
+
+<section id="hashrate">
+<p class="pregunta">Marcas J y K de la solapa de minería</p>
+<h2>Qué es el hash rate</h2>
+<p>Para cerrar un bloque, el minero tiene que encontrar un número que, al pasar por una fórmula, dé un resultado más chico que un límite. Ese resultado se llama <b>hash</b>. No hay atajo: se prueba un número tras otro, como quien tira los dados hasta que sale.</p>
+<p>El <b>hash rate</b> es cuántas tiradas por segundo hacen todos los mineros juntos. Son <b>969 trillones por segundo</b>: un 969 con dieciocho ceros.</p>
+<div class="captura"><img src="img/hashrate.webp" width="1080" height="184" alt="Hash rate de la semana y dificultad" loading=lazy><span class="pin" style="left:16.85%;top:70.65%">A</span><span class="pin" style="left:64.44%;top:70.65%">B</span></div>
+<ul class="marcas">
+  <li><i>A</i><b>969 EH/s.</b> «EH/s» son <em>exahashes</em> por segundo, y un exahash es un trillón de intentos. «1w» indica que es el promedio de una semana.</li>
+  <li><i>B</i><b>134,68T.</b> La «T» es de <em>tera</em>: 134,68 billones. No tiene unidad.</li>
+</ul>
+<p><b>Cómo se relaciona con la dificultad.</b> Con 134,68T hacen falta unos 578.000 trillones de intentos por bloque. A 969 trillones por segundo, se tarda 9,9 minutos. Si sube el hash rate, la dificultad sube después, y el ritmo vuelve a 10 minutos.</p>
+<p><b>Para qué sirve mirarlo.</b> Más hash rate significa que es más caro atacar la red. No dice nada sobre el precio del bitcoin ni hace que tu transacción salga más rápido.</p>
+<div class="tarjeta">
+  <h3>Hash rate de Bitcoin, promedio mensual en EH/s</h3>
+  <div class="grafico" id="g-hash"></div>
+  <p class="nota">Enero de 2024 a noviembre de 2026. Nadie lo mide directamente: se calcula según cuántos bloques salen.</p>
+</div>
+</section>
+
+<section id="lightning">
+<p class="pregunta">Solapa 4 · El rayo</p>
+<h2>La red Lightning</h2>
+<p>Lightning es una red que funciona sobre Bitcoin para pagos chicos y rápidos. Dos personas abren un <b>canal</b> con una transacción común y dejan bitcoins ahí. Después se pagan entre ellas, o a través de otros, sin esperar un bloque cada vez.</p>
+<div class="captura"><img src="img/lightning.webp" width="1366" height="616" alt="Solapa de Lightning, con el mapa de nodos y canales" loading=lazy><span class="pin" style="left:43.92%;top:42.53%">A</span><span class="pin" style="left:12.45%;top:70.78%">B</span><span class="pin" style="left:26.72%;top:70.78%">C</span><span class="pin" style="left:37.77%;top:70.78%">D</span><span class="pin" style="left:53.29%;top:70.78%">E</span><span class="pin" style="left:68.23%;top:70.78%">F</span><span class="pin" style="left:78.99%;top:70.78%">G</span><span class="pin" style="left:10.18%;top:88.31%">H</span><span class="pin" style="left:24.23%;top:88.31%">I</span><span class="pin" style="left:35.36%;top:88.31%">J</span><span class="pin" style="left:62.30%;top:88.31%">K</span><span class="pin" style="left:85.51%;top:57.14%">L</span></div>
+<ul class="marcas">
+  <li><i>A</i><b>El mapa.</b> Cada punto es un nodo, es decir, una computadora de la red. Cada línea es un canal entre dos. Solo aparecen los que tienen ubicación conocida.</li>
+  <li><i>B</i><b>«Capacity»: capacidad.</b> Los bitcoins guardados en todos los canales públicos: 3.753,71 BTC.</li>
+  <li><i>C</i><b>«Nodes»: nodos.</b> 16.225.</li>
+  <li><i>D</i><b>«Channels»: canales.</b> 32.518.</li>
+  <li><i>E</i><b>«Avg capacity»: capacidad promedio</b> de un canal: 11,5 millones de satoshis, o 0,115 BTC.</li>
+  <li><i>F</i><b>«Avg fee rate»: comisión proporcional</b> por pasar un pago. 823 ppm son 823 por millón: 0,08 % del monto.</li>
+  <li><i>G</i><b>«Avg base fee»: comisión fija</b> por pago. 904 mSats son milésimas de satoshi: menos de un satoshi.</li>
+  <li><i>H</i><b>«Clearnet»:</b> capacidad de los nodos conectados por internet común.</li>
+  <li><i>I</i><b>«Tor»:</b> la de los que usan la red Tor, que oculta su ubicación.</li>
+  <li><i>J</i><b>«Unknown»:</b> la de los nodos de los que no se sabe cómo se conectan.</li>
+  <li><i>K</i><b>La historia</b> de la red.</li>
+  <li><i>L</i><b>«avg | med»:</b> cambia entre promedio y mediana.</li>
+</ul>
+<p>Es una diferencia importante con la portada: <b>en Lightning sí se paga según el monto</b>, porque la comisión tiene una parte proporcional.</p>
+<div class="tarjeta">
+  <h3>Capacidad de Lightning según cómo se conectan los nodos, en BTC</h3>
+  <div class="grafico" id="g-ln"></div>
+  <p class="nota">Suma las tres cifras de la captura (H, I y J). Da 9 BTC menos que el total que muestra el sitio.</p>
+</div>
+</section>
+
+<section id="graficos">
+<p class="pregunta">Solapa 5 · El gráfico</p>
+<h2>Los gráficos</h2>
+<p>Muestra la historia de la red. Abre con el tamaño de la fila de espera en las últimas dos horas.</p>
+<div class="captura"><img src="img/graficos.webp" width="1366" height="616" alt="Solapa de gráficos, con el tamaño de la mempool en dos horas" loading=lazy><span class="pin" style="left:37.92%;top:17.37%">A</span><span class="pin" style="left:56.44%;top:23.05%">B</span><span class="pin" style="left:73.94%;top:23.05%">C</span><span class="pin" style="left:91.95%;top:23.05%">D</span><span class="pin" style="left:95.53%;top:23.05%">E</span><span class="pin" style="left:26.21%;top:28.41%">F</span><span class="pin" style="left:16.84%;top:77.92%">G</span><span class="pin" style="left:46.85%;top:56.66%">H</span><span class="pin" style="left:27.75%;top:56.01%">I</span><span class="pin" style="left:58.71%;top:76.30%">J</span></div>
+<ul class="marcas">
+  <li><i>A</i><b>Los temas:</b> la mempool, los cuadraditos, la minería (ahí está la historia del hash rate), Lightning y más.</li>
+  <li><i>B</i><b>El reloj:</b> abre una pantalla para dejar a la vista, con el estado de la fila.</li>
+  <li><i>C</i><b>El período,</b> de dos horas en vivo a todo lo que hay guardado.</li>
+  <li><i>D</i><b>El filtro:</b> permite ocultar las tasas que no interesan.</li>
+  <li><i>E</i><b>Las flechas:</b> invierten el orden de los colores.</li>
+  <li><i>F</i><b>El título:</b> «Mempool por vBytes». La flecha baja el gráfico como imagen.</li>
+  <li><i>G</i><b>La altura es el espacio que ocupa la fila.</b> En cada bloque entra 1 MvB: con 40 MvB, hay unos 40 bloques de espera.</li>
+  <li><i>H</i><b>Los colores son tasas.</b> El rojo oscuro de abajo paga menos de 1 sat/vB. Las franjas finas de arriba pagan más y salen primero.</li>
+  <li><i>I</i><b>Los escalones hacia abajo son bloques minados:</b> cada uno se lleva cerca de 1 MvB.</li>
+  <li><i>J</i><b>La caída grande no son bloques.</b> Se perdieron más de 20 MvB en pocos minutos, y harían falta más de 20 bloques. Puede ser un cambio o un reinicio del servidor: no lo sabemos. Coincide con que la portada mostrara menos transacciones que otros sitios.</li>
+</ul>
+</section>
+
+<section id="empresas">
+<p class="pregunta">Solapa 6 · Las capas</p>
+<h2>Los servicios para empresas</h2>
+<p>Es la página comercial: vende acceso a los datos de mempool.space a quienes hacen aplicaciones. Para consultar una transacción o un bloque no hace falta.</p>
+<div class="captura"><img src="img/empresas.webp" width="1532" height="1232" alt="Página de servicios para empresas" loading=lazy><span class="pin" style="left:18.41%;top:66.40%">A</span><span class="pin" style="left:50.78%;top:66.40%">B</span><span class="pin" style="left:27.81%;top:78.90%">C</span><span class="pin" style="left:81.07%;top:78.90%">D</span></div>
+<ul class="marcas">
+  <li><i>A</i><b>«Documentation»:</b> el manual técnico.</li>
+  <li><i>B</i><b>«Get access»:</b> contratar el servicio.</li>
+  <li><i>C</i><b>Las formas de conectarse:</b> REST API, Electrum RPC y Websockets son maneras de que un programa pida los datos.</li>
+  <li><i>D</i><b>Los extras:</b> el Acelerador para empresas y los datos de minería.</li>
+</ul>
+</section>
+
+<h2>Palabras que confunden</h2>
+<ul class="lista">
+  <li><b>Mempool:</b> la fila de espera. mempool.space es una página que la muestra.</li>
+  <li><b>Fee y fee rate:</b> la primera es la comisión total; la segunda, lo que se paga por vB.</li>
+  <li><b>Tasa, tarifa, gastos:</b> en la versión en español del sitio, las tres son la comisión.</li>
+  <li><b>~0 sat/vB:</b> no es gratis. Es una tasa menor que 0,5, redondeada.</li>
+  <li><b>Barras grises:</b> el dato está cargando. Esperá unos segundos.</li>
+</ul>
+
+<section id="fuentes">
+<h2>Fuentes</h2>
+<p>Cada enlace lleva a la nota o al documento original.</p>
+<ol class="lista">
+  <li><b>mempool</b>: manual y preguntas frecuentes del programa, versión 3.3.1 (en inglés)<br>
+  <a href="https://raw.githubusercontent.com/mempool/mempool/v3.3.1/frontend/src/app/docs/api-docs/api-docs.component.html" style="overflow-wrap:anywhere;font-size:.85em">https://raw.githubusercontent.com/mempool/mempool/v3.3.1/frontend/src/app/docs/api-docs/api-docs.component.html</a></li>
+  <li><b>bitcoin.org</b>: Bitcoin Transaction Fees Today - Live Fee Rates | Bitcoin.org<br>
+  <a href="https://bitcoin.org/fees/" style="overflow-wrap:anywhere;font-size:.85em">https://bitcoin.org/fees/</a></li>
+  <li><b>developer.bitcoin.org</b>: Payment Processing — Bitcoin<br>
+  <a href="https://developer.bitcoin.org/devguide/payment_processing.html" style="overflow-wrap:anywhere;font-size:.85em">https://developer.bitcoin.org/devguide/payment_processing.html</a></li>
+  <li><b>developer.bitcoin.org</b>: Block Chain — Bitcoin<br>
+  <a href="https://developer.bitcoin.org/devguide/block_chain.html" style="overflow-wrap:anywhere;font-size:.85em">https://developer.bitcoin.org/devguide/block_chain.html</a></li>
+</ol>
+<p><b>¿Querés comprobarlas?</b> Guardamos una copia de cada fuente y sellamos su huella en Bitcoin. Así, si una nota cambia o desaparece, se puede demostrar qué decía y desde cuándo.</p>
+</section>
+
+<p class="pie">Los significados salen del manual y del código del programa. Los números, de las capturas y de los datos públicos de la red. Página independiente, sin relación con mempool.space. No es una recomendación de inversión.</p>
+</div>
+<div id="tip" hidden></div>
+<script>
+
+/* ===== Gráficos de la serie: SVG a mano, sin bibliotecas. Colores siempre con var(--…) ===== */
+const NS = "http://www.w3.org/2000/svg";
+const tip = document.getElementById("tip");
+function el(tag, attrs, padre) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (padre) padre.appendChild(e);
+  return e;
+}
+function texto(padre, x, y, t, attrs) {
+  const e = el("text", Object.assign({x, y, "font-size": 12, fill: "var(--texto2)"}, attrs || {}), padre);
+  e.textContent = t; return e;
+}
+function conTip(nodo, html) {
+  nodo.addEventListener("mousemove", ev => {
+    tip.innerHTML = html; tip.hidden = false;
+    tip.style.left = Math.min(ev.clientX + 14, innerWidth - tip.offsetWidth - 8) + "px";
+    tip.style.top = (ev.clientY + 14) + "px";
+  });
+  nodo.addEventListener("mouseleave", () => tip.hidden = true);
+}
+const fmt = (v, d) => v.toLocaleString("es-AR", {minimumFractionDigits: d || 0, maximumFractionDigits: d || 0}).replace("-", "−");
+const SERIE = i => `var(--s${(i % 5) + 1})`;
+function lienzo(id, W, H, titulo) {
+  return el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": titulo}, document.getElementById(id));
+}
+function pasoLindo(max, n) {
+  const bruto = max / (n || 5), p = Math.pow(10, Math.floor(Math.log10(bruto)));
+  return [1, 2, 2.5, 5, 10].map(m => m * p).find(s => s >= bruto);
+}
+
+/* Líneas: x = etiquetas en orden (años, meses); series = [{nombre, valores:[…]}]. Etiqueta directa al final de cada línea. */
+function lineas(id, x, series, o) {
+  o = o || {};
+  const W = 640, H = o.H || 300, iz = o.iz || 52, de = o.de || 120, ar = 14, ab = 32;
+  const svg = lienzo(id, W, H, o.titulo || "");
+  const max = o.max || Math.max(...series.flatMap(s => s.valores.filter(v => v != null)));
+  const paso = o.paso || pasoLindo(max), tope = Math.ceil(max / paso) * paso;
+  const X = i => iz + i / Math.max(x.length - 1, 1) * (W - iz - de);
+  const Y = v => ar + (1 - v / tope) * (H - ar - ab);
+  for (let v = 0; v <= tope + 1e-9; v += paso) {
+    el("line", {x1: iz, x2: W - de, y1: Y(v), y2: Y(v), stroke: v === 0 ? "var(--texto3)" : "var(--grilla)"}, svg);
+    texto(svg, iz - 6, Y(v) + 4, fmt(v) + (o.sufijo || ""), {"text-anchor": "end"});
+  }
+  const cada = Math.ceil(x.length / 8);
+  x.forEach((t, i) => { if (i % cada === 0 || i === x.length - 1) texto(svg, X(i), H - 10, t, {"text-anchor": "middle"}); });
+  series.forEach((s, k) => {
+    const col = s.color || SERIE(k);
+    const pts = s.valores.map((v, i) => v == null ? null : [X(i), Y(v)]);
+    el("path", {d: pts.map((p, i) => p ? (i && pts[i - 1] ? "L" : "M") + p.join(",") : "").join(""),
+      fill: "none", stroke: col, "stroke-width": 2.5, "stroke-linejoin": "round"}, svg);
+    pts.forEach((p, i) => { if (!p) return;
+      const c = el("circle", {cx: p[0], cy: p[1], r: 9, fill: "transparent"}, svg);
+      conTip(c, `${x[i]} · ${s.nombre}<br><b>${fmt(s.valores[i], o.dec) + (o.sufijo || "")}</b>`); });
+    const u = s.valores.length - 1 - [...s.valores].reverse().findIndex(v => v != null);
+    texto(svg, X(u) + 8, Y(s.valores[u]) + 4, s.nombre, {fill: col, "font-weight": 600, "text-anchor": "start"});
+  });
+}
+
+/* Barras horizontales, ordenadas de mayor a menor salvo o.orden=false. filas = [{nombre, valor, color?}] */
+function barras(id, filas, o) {
+  o = o || {};
+  if (o.orden !== false) filas = [...filas].sort((a, b) => b.valor - a.valor);
+  const W = 640, alto = 30, iz = o.iz || 200, de = 70, ar = 6, H = ar + filas.length * alto + 24;
+  const svg = lienzo(id, W, H, o.titulo || "");
+  const min = Math.min(0, ...filas.map(f => f.valor)), max = o.max || Math.max(...filas.map(f => f.valor));
+  const paso = o.paso || pasoLindo(max - min), tope = Math.ceil(max / paso) * paso, piso = Math.floor(min / paso) * paso;
+  const X = v => iz + (v - piso) / (tope - piso) * (W - iz - de);
+  for (let v = piso; v <= tope + 1e-9; v += paso) {
+    el("line", {x1: X(v), x2: X(v), y1: ar, y2: H - 22, stroke: v === 0 ? "var(--texto3)" : "var(--grilla)"}, svg);
+    texto(svg, X(v), H - 6, fmt(v) + (o.sufijo || ""), {"text-anchor": "middle"});
+  }
+  filas.forEach((f, i) => {
+    const y = ar + i * alto, a = Math.min(X(0), X(f.valor)), b = Math.max(X(0), X(f.valor));
+    texto(svg, iz - 8, y + alto / 2 + 4, f.nombre, {"text-anchor": "end", fill: "var(--texto)"});
+    const r = el("rect", {x: a, y: y + 6, width: Math.max(b - a, 1), height: alto - 12, rx: 3, fill: f.color || "var(--marca)"}, svg);
+    conTip(r, `${f.nombre}<br><b>${fmt(f.valor, o.dec) + (o.sufijo || "")}</b>`);
+    texto(svg, f.valor < 0 ? a - 6 : b + 6, y + alto / 2 + 4, fmt(f.valor, o.dec) + (o.sufijo || ""),
+      {"text-anchor": f.valor < 0 ? "end" : "start", fill: "var(--texto)", "font-weight": 600});
+  });
+  if (o.tabla) tabla(o.tabla, ["", o.columna || "Valor"], filas.map(f => [f.nombre, fmt(f.valor, o.dec) + (o.sufijo || "")]));
+}
+
+/* Torta (anillo): solo para partes de un todo, hasta 5 partes; lo que sobre va a «Otros». */
+function torta(id, partes, o) {
+  o = o || {};
+  partes = [...partes].sort((a, b) => b.valor - a.valor);
+  if (partes.length > 5) {
+    const resto = partes.slice(4).reduce((s, p) => s + p.valor, 0);
+    partes = partes.slice(0, 4).concat([{nombre: "Otros", valor: resto, color: "var(--texto3)"}]);
+  }
+  const W = 640, H = 260, cx = 130, cy = 130, R = 110, r = 66;
+  const svg = lienzo(id, W, H, o.titulo || "");
+  const total = partes.reduce((s, p) => s + p.valor, 0);
+  let ang = -Math.PI / 2;
+  partes.forEach((p, i) => {
+    const a2 = ang + p.valor / total * 2 * Math.PI, g = a2 - ang > Math.PI ? 1 : 0;
+    const P = (rad, a) => `${cx + rad * Math.cos(a)},${cy + rad * Math.sin(a)}`;
+    const d = partes.length === 1
+      ? `M${cx - R},${cy}a${R},${R} 0 1,0 ${2 * R},0a${R},${R} 0 1,0 ${-2 * R},0M${cx - r},${cy}a${r},${r} 0 1,1 ${2 * r},0a${r},${r} 0 1,1 ${-2 * r},0`
+      : `M${P(R, ang)}A${R},${R} 0 ${g},1 ${P(R, a2)}L${P(r, a2)}A${r},${r} 0 ${g},0 ${P(r, ang)}Z`;
+    const col = p.color || SERIE(i);
+    const s = el("path", {d, fill: col, stroke: "var(--superficie)", "stroke-width": 2, "fill-rule": "evenodd"}, svg);
+    const pct = p.valor / total * 100;
+    conTip(s, `${p.nombre}<br><b>${fmt(pct, 1)} %</b> · ${fmt(p.valor)}`);
+    const y = 40 + i * 38;
+    el("rect", {x: 280, y: y - 11, width: 12, height: 12, rx: 3, fill: col}, svg);
+    texto(svg, 300, y, p.nombre, {fill: "var(--texto)", "font-size": 14});
+    texto(svg, 300, y + 16, `${fmt(pct, 1)} % · ${fmt(p.valor)}`, {"font-size": 12});
+    ang = a2;
+  });
+  texto(svg, cx, cy + 2, fmt(total), {"text-anchor": "middle", "font-size": 22, "font-weight": 700, fill: "var(--texto)"});
+  texto(svg, cx, cy + 20, o.unidad || "en total", {"text-anchor": "middle", "font-size": 12});
+}
+
+/* Mapa coroplético: zonas = [{nombre, d (path SVG ya proyectado en Python), valor}]; cortes = 4 umbrales → q1..q5 */
+function mapa(id, M, zonas, cortes, o) {
+  o = o || {};
+  const svg = lienzo(id, M.ancho, M.alto, o.titulo || "");
+  const clase = v => v == null ? null : 1 + cortes.filter(c => v >= c).length;
+  zonas.forEach(z => {
+    const q = clase(z.valor);
+    const p = el("path", {d: z.d, class: "zona", fill: q ? `var(--q${q})` : "var(--grilla)", "fill-rule": "evenodd"}, svg);
+    conTip(p, `<b>${z.nombre}</b><br>${z.valor == null ? "sin datos" : fmt(z.valor, o.dec) + (o.sufijo || "")}`);
+  });
+}
+
+/* Tabla de apoyo (dentro de <details class="tabla">), nunca en lugar del gráfico */
+function tabla(id, cab, filas) {
+  const t = document.getElementById(id);
+  t.innerHTML = "<tr>" + cab.map(c => `<th>${c}</th>`).join("") + "</tr>" +
+    filas.map(f => "<tr>" + f.map(c => `<td>${c}</td>`).join("") + "</tr>").join("");
+}
+
+
+const D = {"cmp": [{"nombre": "mempool.space", "valor": 36434}, {"nombre": "mempool.emzy.de", "valor": 106079}], "hash": {"x": ["ene 24", "feb 24", "mar 24", "abr 24", "may 24", "jun 24", "jul 24", "ago 24", "sep 24", "oct 24", "nov 24", "dic 24", "ene 25", "feb 25", "mar 25", "abr 25", "may 25", "jun 25", "jul 25", "ago 25", "sep 25", "oct 25", "nov 25", "dic 25", "ene 26", "feb 26", "mar 26", "abr 26", "may 26", "jun 26", "jul 26", "ago 26", "sep 26", "oct 26", "nov 26"], "v": [524.5, 571.9, 597.9, 623.7, 599.4, 584.1, 611.1, 629.5, 643.2, 699.3, 728.2, 782.6, 782.1, 804.5, 816.7, 871.0, 889.8, 873.7, 898.9, 953.2, 1024.9, 1086.2, 1076.3, 1056.6, 981.4, 1014.3, 984.4, 957.1, 986.1, 922.2, 900.2, 911.4, 944.4, 1023.9, 994.3]}, "ajustes": [{"nombre": "08/08", "valor": 0.99}, {"nombre": "23/08", "valor": -1.31}, {"nombre": "05/09", "valor": 1.31}, {"nombre": "19/09", "valor": 4.16}, {"nombre": "03/10", "valor": -0.03}, {"nombre": "16/10", "valor": 5.92}, {"nombre": "29/10", "valor": 5.54}, {"nombre": "14/11", "valor": -9.13}, {"nombre": "27/11", "valor": 7.61}, {"nombre": "12/12", "valor": -7.18}], "pools": [{"nombre": "Foundry USA", "valor": 251}, {"nombre": "AntPool", "valor": 207}, {"nombre": "F2Pool", "valor": 139}, {"nombre": "SpiderPool", "valor": 99}, {"nombre": "ViaBTC", "valor": 88}, {"nombre": "MARA Pool", "valor": 48}, {"nombre": "Luxor", "valor": 48}, {"nombre": "SECPOOL", "valor": 47}, {"nombre": "OCEAN", "valor": 27}, {"nombre": "Braiins Pool", "valor": 18}, {"nombre": "Sin identificar", "valor": 9}, {"nombre": "TrustPool", "valor": 3}, {"nombre": "Poolin", "valor": 1}, {"nombre": "CloverPool", "valor": 1}, {"nombre": "WhitePool", "valor": 1}, {"nombre": "Braiins Solo", "valor": 1}, {"nombre": "Public Pool", "valor": 1}], "entre": [{"nombre": "980.550", "valor": 1.3}, {"nombre": "980.551", "valor": 18.6}, {"nombre": "980.552", "valor": 5.4}, {"nombre": "980.553", "valor": 19.6}, {"nombre": "980.554", "valor": 25.6}, {"nombre": "980.555", "valor": 0.6}, {"nombre": "980.556", "valor": 14.2}, {"nombre": "980.557", "valor": 23.9}, {"nombre": "980.558", "valor": 1.2}, {"nombre": "980.559", "valor": 12.5}, {"nombre": "980.560", "valor": 26.1}, {"nombre": "980.561", "valor": 3.0}, {"nombre": "980.562", "valor": 5.1}, {"nombre": "980.563", "valor": 0.7}], "tres": [{"n": "A", "btc": 0.0048691, "fee": 4230, "vb": 140.25, "ent": 1}, {"n": "B", "btc": 0.41500142, "fee": 4230, "vb": 140.5, "ent": 1}, {"n": "C", "btc": 20.01026031, "fee": 23220, "vb": 771.5, "ent": 5}], "precio": 45716, "premio": {"subsidio": 3.125, "tasas": 0.04235886}};
+torta("g-ln", [{nombre: "Internet común (clearnet)", valor: 3194.21}, {nombre: "Sin datos (unknown)", valor: 484.45}, {nombre: "Tor", valor: 65.86}], {unidad: "BTC", titulo: "Capacidad de Lightning"});
+barras("g-cmp", D.cmp, {orden: false, iz: 130, titulo: "Transacciones sin confirmar"});
+barras("g-entre", D.entre, {orden: false, iz: 90, dec: 1, titulo: "Minutos entre bloques"});
+barras("g-btc", D.tres.map(t => ({nombre: t.n, valor: t.btc})), {orden: false, iz: 40, dec: 4, titulo: "Bitcoins que movió cada transacción"});
+barras("g-fee", D.tres.map(t => ({nombre: t.n, valor: t.fee})), {orden: false, iz: 40, titulo: "Comisión en satoshis"});
+barras("g-ajustes", D.ajustes, {orden: false, iz: 60, dec: 2, paso: 6, sufijo: " %", titulo: "Ajustes de dificultad"});
+const chicos = D.pools.filter(p => p.valor <= 3), grandes = D.pools.filter(p => p.valor > 3);
+barras("g-pools", grandes.concat([{nombre: "Otros", valor: chicos.reduce((s, p) => s + p.valor, 0), color: "var(--texto3)"}]), {iz: 130, titulo: "Bloques por pool"});
+barras("g-premio", [{nombre: "Bitcoins nuevos", valor: D.premio.subsidio}, {nombre: "Comisiones", valor: D.premio.tasas}], {iz: 130, dec: 3, titulo: "Premio del bloque"});
+lineas("g-hash", D.hash.x, [{nombre: "EH/s", valores: D.hash.v}], {de: 60, titulo: "Hash rate mensual"});
+const C = i => document.getElementById(i);
+C("c-precio").value = D.precio;
+function calcular() {
+  const sat = C("c-tasa").value * C("c-vb").value, usd = sat / 1e8 * C("c-precio").value;
+  C("c-res").textContent = `${fmt(Math.ceil(sat))} satoshis · ${fmt(usd, 2)} US$`;
+}
+["c-tasa", "c-vb", "c-precio"].forEach(i => C(i).addEventListener("input", calcular)); calcular();
+</script>
+<script>
+/* Regla de la serie: todo enlace abre en una pestaña nueva */
+document.querySelectorAll('a[href]').forEach(a => {
+  if (!a.getAttribute('href').startsWith('#')) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+});
+</script>
+</body>
+</html>
